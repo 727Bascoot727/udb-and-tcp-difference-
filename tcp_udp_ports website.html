@@ -1,0 +1,349 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .wrap { padding: 1.5rem 0; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .filter-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500;
+    border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary);
+    color: var(--color-text-secondary); cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn.active-tcp { background: #E6F1FB; color: #185FA5; border-color: #85B7EB; }
+  .filter-btn.active-udp { background: #EEEDFE; color: #534AB7; border-color: #AFA9EC; }
+  .filter-btn.active-both { background: #EAF3DE; color: #3B6D11; border-color: #97C459; }
+  .filter-btn.active-all { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); }
+  .search-bar {
+    width: 100%; padding: 8px 14px; border-radius: var(--border-radius-md);
+    border: 0.5px solid var(--color-border-secondary); font-size: 14px;
+    background: var(--color-background-primary); color: var(--color-text-primary);
+    margin-bottom: 1rem; outline: none;
+  }
+  .search-bar:focus { border-color: var(--color-border-primary); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead th {
+    text-align: left; padding: 10px 14px; font-size: 12px; font-weight: 500;
+    color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-secondary); letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .row-main {
+    cursor: pointer; transition: background 0.12s;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+  }
+  .row-main:hover { background: var(--color-background-secondary); }
+  .row-main td { padding: 11px 14px; vertical-align: middle; }
+  .port-num { font-family: var(--font-mono); font-size: 13px; color: var(--color-text-secondary); font-weight: 500; }
+  .service-name { font-weight: 500; color: var(--color-text-primary); font-size: 14px; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.03em;
+  }
+  .badge-tcp { background: #E6F1FB; color: #185FA5; }
+  .badge-udp { background: #EEEDFE; color: #534AB7; }
+  .badge-both { background: #EAF3DE; color: #3B6D11; }
+  .cat-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: 11px; background: var(--color-background-secondary);
+    color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary);
+  }
+  .chevron { font-size: 10px; color: var(--color-text-tertiary); transition: transform 0.2s; display: inline-block; }
+  .chevron.open { transform: rotate(90deg); }
+  .row-detail { display: none; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .row-detail.open { display: table-row; }
+  .detail-box {
+    background: var(--color-background-secondary); padding: 1rem 1.25rem;
+    border-left: 2px solid var(--color-border-secondary);
+    margin: 0 8px 0 8px;
+  }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .detail-card {
+    background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md); padding: 10px 12px;
+  }
+  .detail-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .detail-val { font-size: 13px; color: var(--color-text-primary); font-weight: 500; }
+  .detail-desc { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+  .detail-example { margin-top: 8px; font-size: 12px; color: var(--color-text-tertiary); font-family: var(--font-mono); }
+  .empty { text-align: center; padding: 2rem; color: var(--color-text-tertiary); font-size: 14px; }
+  .header-wrap { margin-bottom: 1.25rem; }
+  .count-label { font-size: 12px; color: var(--color-text-tertiary); margin-top: 4px; }
+</style>
+<div class="wrap">
+  <h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">TCP and UDP well-known ports comparison table with expandable details</h2>
+  <div class="header-wrap">
+    <input class="search-bar" id="search" type="text" placeholder="Search by port, service, or keyword..." />
+    <div class="filters">
+      <button class="filter-btn active-all" data-filter="all" onclick="setFilter('all', this)">All ports</button>
+      <button class="filter-btn" data-filter="TCP" onclick="setFilter('TCP', this)">TCP only</button>
+      <button class="filter-btn" data-filter="UDP" onclick="setFilter('UDP', this)">UDP only</button>
+      <button class="filter-btn" data-filter="Both" onclick="setFilter('Both', this)">Both</button>
+    </div>
+    <div class="count-label" id="count-label"></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:64px">Port</th>
+        <th>Service</th>
+        <th style="width:90px">Protocol</th>
+        <th style="width:120px">Category</th>
+        <th style="width:28px"></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty" id="empty" style="display:none">No ports match your search.</div>
+</div>
+<script>
+const ports = [
+  { port:20, name:'FTP Data', proto:'TCP', cat:'File Transfer',
+    desc:'Handles the actual data transfer in FTP sessions. Files flow through this port while port 21 handles commands.',
+    usage:'Downloading/uploading files to FTP servers, legacy file distribution systems.',
+    why:'TCP ensures every byte arrives — a partially transferred file is useless.',
+    example:'ftp://files.example.com → port 20 carries the file bytes' },
+  { port:21, name:'FTP Control', proto:'TCP', cat:'File Transfer',
+    desc:'The command channel for FTP — used to send instructions like login credentials, directory listings, and transfer initiation.',
+    usage:'FTP client/server communication for remote file management.',
+    why:'Reliable delivery is critical for commands; a lost command could corrupt state.',
+    example:'FileZilla connecting to an FTP server uses port 21 to authenticate' },
+  { port:22, name:'SSH', proto:'TCP', cat:'Remote Access',
+    desc:'Secure Shell — provides encrypted remote login, command execution, and tunneling over an untrusted network.',
+    usage:'System administrators log into remote servers, Git operations over SSH, SFTP file transfers.',
+    why:'TCP provides the ordered, reliable stream SSH needs for encrypted sessions.',
+    example:'ssh user@server.com — opens a terminal on a remote machine' },
+  { port:23, name:'Telnet', proto:'TCP', cat:'Remote Access',
+    desc:'Unencrypted remote terminal protocol. Nearly obsolete — replaced by SSH — but still found in embedded/legacy devices.',
+    usage:'Legacy network device management, some IoT and industrial equipment.',
+    why:'TCP needed for reliable terminal session; lack of encryption is its weakness.',
+    example:'Configuring old routers that don\'t support SSH' },
+  { port:25, name:'SMTP', proto:'TCP', cat:'Email',
+    desc:'Simple Mail Transfer Protocol — the standard for sending email between mail servers and from clients to servers.',
+    usage:'Email delivery; every email you send passes through SMTP at some stage.',
+    why:'TCP guarantees your email message arrives intact, not scrambled.',
+    example:'Gmail → recipient\'s mail server uses SMTP on port 25' },
+  { port:53, name:'DNS', proto:'Both', cat:'Infrastructure',
+    desc:'Domain Name System — translates human-readable domain names (google.com) into IP addresses. Uses UDP for fast lookups, TCP for large responses or zone transfers.',
+    usage:'Every internet connection starts with a DNS lookup. Browsers, apps, operating systems — all use DNS constantly.',
+    why:'UDP for speed (most queries fit in one packet); TCP for large/reliable transfers.',
+    example:'Typing "youtube.com" triggers a DNS query to resolve the IP address' },
+  { port:67, name:'DHCP Server', proto:'UDP', cat:'Infrastructure',
+    desc:'Dynamic Host Configuration Protocol — server side. Assigns IP addresses, subnet masks, gateways, and DNS servers to devices joining a network.',
+    usage:'Every device that connects to Wi-Fi or Ethernet receives its IP via DHCP.',
+    why:'UDP works here because the client has no IP yet and can\'t do TCP. Broadcast-based.',
+    example:'Your phone getting an IP address when connecting to Wi-Fi' },
+  { port:68, name:'DHCP Client', proto:'UDP', cat:'Infrastructure',
+    desc:'The client-side DHCP port. Devices listen here to receive IP configuration from the server.',
+    usage:'Used alongside port 67 — client sends on 68, receives offer from server.',
+    why:'Same reason as 67 — broadcast-based discovery before IP is assigned.',
+    example:'PC at boot time requests an IP address via broadcast' },
+  { port:69, name:'TFTP', proto:'UDP', cat:'File Transfer',
+    desc:'Trivial File Transfer Protocol — a simplified, lightweight file transfer with no authentication. Used in constrained environments.',
+    usage:'Network booting (PXE), firmware updates on routers/switches, initial configuration of network devices.',
+    why:'UDP suits TFTP because it is used in minimal environments; no TCP stack needed.',
+    example:'Cisco router downloading its firmware from a TFTP server on boot' },
+  { port:80, name:'HTTP', proto:'TCP', cat:'Web',
+    desc:'Hypertext Transfer Protocol — the foundation of the web. Transfers HTML pages, images, and data without encryption.',
+    usage:'Unencrypted web browsing. Most sites now redirect to HTTPS (443).',
+    why:'TCP ensures web pages arrive complete and in order.',
+    example:'http://example.com — browser fetches the page over port 80' },
+  { port:110, name:'POP3', proto:'TCP', cat:'Email',
+    desc:'Post Office Protocol v3 — downloads email from a server to a local client and typically deletes it from the server.',
+    usage:'Older email clients downloading mail to a local inbox (Outlook, Thunderbird).',
+    why:'TCP ensures the full email is delivered without corruption.',
+    example:'Desktop email client downloading messages from ISP mailbox' },
+  { port:119, name:'NNTP', proto:'TCP', cat:'News',
+    desc:'Network News Transfer Protocol — used for reading and posting Usenet newsgroup articles.',
+    usage:'Internet newsgroups (Usenet). Largely replaced by web forums, but still active in some communities.',
+    why:'TCP for reliable ordered delivery of articles.',
+    example:'News reader clients connecting to Usenet providers' },
+  { port:123, name:'NTP', proto:'UDP', cat:'Infrastructure',
+    desc:'Network Time Protocol — synchronizes clocks across networked devices to maintain accurate time.',
+    usage:'Servers, routers, computers, and phones keeping their clocks in sync. Critical for security certificates and logging.',
+    why:'UDP is ideal — quick request/response, low latency; retries handled at app level.',
+    example:'Your PC syncing with time.windows.com to stay accurate' },
+  { port:143, name:'IMAP', proto:'TCP', cat:'Email',
+    desc:'Internet Message Access Protocol — allows email clients to access and manage mail on a server without downloading it.',
+    usage:'Modern email clients (Gmail app, Outlook, Apple Mail) syncing with mail servers.',
+    why:'TCP ensures all email data transfers reliably and completely.',
+    example:'Gmail on your phone syncing your inbox from Google\'s mail server' },
+  { port:161, name:'SNMP', proto:'UDP', cat:'Network Mgmt',
+    desc:'Simple Network Management Protocol — used to monitor and manage network devices like switches, routers, and servers.',
+    usage:'Network monitoring tools (Nagios, Zabbix, Datadog) polling device status, CPU, bandwidth.',
+    why:'UDP is efficient for frequent polling; lost packets are acceptable for monitoring.',
+    example:'A NOC tool querying a router\'s CPU usage every 60 seconds' },
+  { port:194, name:'IRC', proto:'TCP', cat:'Messaging',
+    desc:'Internet Relay Chat — a real-time text messaging and group chat protocol from the 1980s.',
+    usage:'Developer communities, open source projects (still active on Libera.Chat, OFTC).',
+    why:'TCP keeps chat messages ordered and reliable.',
+    example:'#python IRC channel on Libera.Chat' },
+  { port:443, name:'HTTPS', proto:'TCP', cat:'Web',
+    desc:'HTTP Secure — web traffic encrypted with TLS/SSL. The standard for all modern web communication.',
+    usage:'Every secure website, REST APIs, web apps, online banking, shopping.',
+    why:'TCP provides reliable delivery; TLS layer adds encryption on top.',
+    example:'https://google.com — all modern HTTPS traffic on port 443' },
+  { port:445, name:'SMB', proto:'TCP', cat:'File Sharing',
+    desc:'Server Message Block — Windows file and printer sharing protocol. Used for shared drives, printers, and inter-process communication.',
+    usage:'Windows network shares (\\\\server\\share), Samba on Linux, NAS devices.',
+    why:'TCP ensures reliable transfer of large files across the network.',
+    example:'Accessing a shared folder on a Windows file server' },
+  { port:465, name:'SMTPS', proto:'TCP', cat:'Email',
+    desc:'SMTP over SSL/TLS — encrypted email submission. Deprecated in favor of port 587 but still widely supported.',
+    usage:'Email clients sending outgoing mail securely to a mail server.',
+    why:'TCP for reliable delivery; TLS for encryption of credentials and content.',
+    example:'Thunderbird sending email via Gmail SMTP over TLS' },
+  { port:500, name:'IKE / IPSec', proto:'UDP', cat:'VPN / Security',
+    desc:'Internet Key Exchange — negotiates and manages encryption keys for IPSec VPN tunnels.',
+    usage:'VPN connections using IPSec: corporate VPNs, site-to-site tunnels, iOS/Android VPN.',
+    why:'UDP avoids overhead; IKE handles its own reliability. Also avoids TCP-over-TCP issues in VPNs.',
+    example:'iPhone connecting to corporate VPN via IKEv2' },
+  { port:514, name:'Syslog', proto:'UDP', cat:'Network Mgmt',
+    desc:'System logging protocol — sends log messages from network devices and servers to a central log server.',
+    usage:'Centralized logging infrastructure, SIEM systems, security monitoring.',
+    why:'UDP is preferred for fire-and-forget logs; losing a log line is acceptable.',
+    example:'A router sending authentication logs to a Splunk server' },
+  { port:587, name:'SMTP (Submission)', proto:'TCP', cat:'Email',
+    desc:'The modern standard port for email submission with authentication. Replaced port 25 for client-to-server sending.',
+    usage:'All modern email clients (Gmail, Outlook, Apple Mail) use this to send mail.',
+    why:'TCP guarantees delivery; authentication prevents spam abuse.',
+    example:'Your email app submitting a new email to the mail server' },
+  { port:993, name:'IMAPS', proto:'TCP', cat:'Email',
+    desc:'IMAP over SSL/TLS — encrypted version of IMAP for secure mailbox access.',
+    usage:'Secure email sync on modern clients and mobile apps.',
+    why:'TCP for reliability; TLS encrypts credentials and email content.',
+    example:'Apple Mail connecting to iCloud mail over encrypted IMAP' },
+  { port:995, name:'POP3S', proto:'TCP', cat:'Email',
+    desc:'POP3 over SSL/TLS — encrypted email download from server to client.',
+    usage:'Legacy email clients that download mail securely.',
+    why:'TCP ensures complete message delivery; TLS adds encryption.',
+    example:'Secure POP3 download in Outlook' },
+  { port:1194, name:'OpenVPN', proto:'Both', cat:'VPN / Security',
+    desc:'OpenVPN default port — used by the popular open-source VPN software. Can operate over UDP (preferred) or TCP (firewall traversal).',
+    usage:'Consumer VPN services (NordVPN, ProtonVPN), enterprise VPN, privacy tunneling.',
+    why:'UDP preferred for speed; TCP used when UDP is blocked by firewalls.',
+    example:'NordVPN app creating an encrypted tunnel via OpenVPN' },
+  { port:1433, name:'MS SQL', proto:'TCP', cat:'Database',
+    desc:'Microsoft SQL Server database engine — handles database queries, data manipulation, and administrative tasks.',
+    usage:'Enterprise applications, Microsoft Dynamics, SharePoint — any app using SQL Server.',
+    why:'TCP ensures transactions and query results arrive without loss or reordering.',
+    example:'A .NET app querying a SQL Server database on port 1433' },
+  { port:1723, name:'PPTP', proto:'TCP', cat:'VPN / Security',
+    desc:'Point-to-Point Tunneling Protocol — an older VPN protocol. Considered insecure by modern standards.',
+    usage:'Legacy VPN connections. Largely replaced by IKEv2, L2TP, WireGuard.',
+    why:'TCP-based tunneling; reliability built into protocol design.',
+    example:'Windows XP-era corporate VPN connections' },
+  { port:3306, name:'MySQL', proto:'TCP', cat:'Database',
+    desc:'MySQL database server — handles SQL queries, transactions, and replication.',
+    usage:'Web applications (WordPress, Drupal), SaaS platforms, data warehousing.',
+    why:'TCP guarantees database queries and responses arrive intact.',
+    example:'A PHP web app querying a MySQL database for user records' },
+  { port:3389, name:'RDP', proto:'Both', cat:'Remote Access',
+    desc:'Remote Desktop Protocol — Microsoft\'s protocol for graphical remote desktop sessions. Shows you the remote computer\'s screen.',
+    usage:'IT support accessing remote PCs, work-from-home desktop access, cloud VMs.',
+    why:'Typically TCP for reliable screen data; UDP added in newer versions for low-latency.',
+    example:'Windows "Remote Desktop Connection" to a work PC from home' },
+  { port:5060, name:'SIP', proto:'Both', cat:'VoIP',
+    desc:'Session Initiation Protocol — sets up, modifies, and terminates VoIP calls and video conferences.',
+    usage:'VoIP phone systems, video conferencing setup, UC platforms like Microsoft Teams.',
+    why:'UDP for low-latency call setup; TCP for reliable signaling in complex deployments.',
+    example:'Your VoIP desk phone registering with the company PBX' },
+  { port:5432, name:'PostgreSQL', proto:'TCP', cat:'Database',
+    desc:'PostgreSQL database engine — advanced open-source relational database.',
+    usage:'Modern web apps, data analytics, geographic applications using PostGIS.',
+    why:'TCP ensures all query results and transactions are delivered reliably.',
+    example:'A Django app querying a PostgreSQL database on Heroku' },
+  { port:5900, name:'VNC', proto:'TCP', cat:'Remote Access',
+    desc:'Virtual Network Computing — cross-platform graphical desktop sharing protocol.',
+    usage:'IT remote support, accessing Linux desktops remotely, embedded device management.',
+    why:'TCP provides reliable ordered delivery of screen updates.',
+    example:'TightVNC connecting to a remote Linux desktop' },
+  { port:6379, name:'Redis', proto:'TCP', cat:'Database',
+    desc:'Redis in-memory data store — used as cache, message broker, and session store.',
+    usage:'Web app caching, real-time leaderboards, pub/sub messaging, session management.',
+    why:'TCP ensures cache reads/writes are reliable and in order.',
+    example:'A Node.js app reading a user session from Redis cache' },
+  { port:8080, name:'HTTP Alt', proto:'TCP', cat:'Web',
+    desc:'Alternative HTTP port commonly used during development, by proxy servers, and when port 80 is in use.',
+    usage:'Local development servers, Tomcat, Jenkins, reverse proxies, web caches.',
+    why:'TCP for the same reasons as port 80.',
+    example:'Running a local dev server: http://localhost:8080' },
+  { port:8443, name:'HTTPS Alt', proto:'TCP', cat:'Web',
+    desc:'Alternative HTTPS port — used when port 443 is unavailable or restricted.',
+    usage:'Development HTTPS servers, application servers, some cloud services.',
+    why:'TCP + TLS, same as port 443.',
+    example:'Java app server running HTTPS on port 8443 in staging' },
+  { port:27017, name:'MongoDB', proto:'TCP', cat:'Database',
+    desc:'MongoDB NoSQL document database — stores JSON-like documents in flexible schemas.',
+    usage:'Modern web apps, mobile backends, real-time analytics, content management.',
+    why:'TCP ensures document reads and writes arrive completely and in order.',
+    example:'A React app\'s backend querying MongoDB Atlas on port 27017' },
+];
+
+let activeFilter = 'all';
+let openRows = new Set();
+
+function getBadgeClass(proto) {
+  if(proto==='TCP') return 'badge-tcp';
+  if(proto==='UDP') return 'badge-udp';
+  return 'badge-both';
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.className = 'filter-btn';
+    if(b.dataset.filter === f) {
+      if(f==='TCP') b.classList.add('active-tcp');
+      else if(f==='UDP') b.classList.add('active-udp');
+      else if(f==='Both') b.classList.add('active-both');
+      else b.classList.add('active-all');
+    }
+  });
+  render();
+}
+
+function toggleRow(idx) {
+  if(openRows.has(idx)) openRows.delete(idx);
+  else openRows.add(idx);
+  render();
+}
+
+document.getElementById('search').addEventListener('input', render);
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const tbody = document.getElementById('tbody');
+  const empty = document.getElementById('empty');
+  let filtered = ports.filter(p => {
+    const matchFilter = activeFilter === 'all' || p.proto === activeFilter;
+    const matchSearch = !q || String(p.port).includes(q) || p.name.toLowerCase().includes(q) ||
+      p.cat.toLowerCase().includes(q) || p.proto.toLowerCase().includes(q) ||
+      p.desc.toLowerCase().includes(q) || p.usage.toLowerCase().includes(q);
+    return matchFilter && matchSearch;
+  });
+  document.getElementById('count-label').textContent = filtered.length + ' port' + (filtered.length!==1?'s':'') + ' shown';
+  if(!filtered.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = filtered.map((p,i) => {
+    const isOpen = openRows.has(p.port);
+    const detail = isOpen ? `<tr class="row-detail open"><td colspan="5"><div style="padding:8px 8px 12px 8px;">
+      <div class="detail-grid">
+        <div class="detail-card"><div class="detail-label">Port</div><div class="detail-val" style="font-family:var(--font-mono)">${p.port}</div></div>
+        <div class="detail-card"><div class="detail-label">Protocol</div><div class="detail-val"><span class="badge ${getBadgeClass(p.proto)}">${p.proto}</span></div></div>
+        <div class="detail-card"><div class="detail-label">Category</div><div class="detail-val">${p.cat}</div></div>
+      </div>
+      <div class="detail-card" style="margin-bottom:8px"><div class="detail-label">What it does</div><div class="detail-desc" style="margin-top:4px">${p.desc}</div></div>
+      <div class="detail-card" style="margin-bottom:8px"><div class="detail-label">Real-world usage</div><div class="detail-desc" style="margin-top:4px">${p.usage}</div></div>
+      <div class="detail-card"><div class="detail-label">Why ${p.proto}?</div><div class="detail-desc" style="margin-top:4px">${p.why}</div><div class="detail-example">${p.example}</div></div>
+    </div></td></tr>` : '<tr class="row-detail"></tr>';
+    return `<tr class="row-main" onclick="toggleRow(${p.port})">
+      <td><span class="port-num">${p.port}</span></td>
+      <td><span class="service-name">${p.name}</span></td>
+      <td><span class="badge ${getBadgeClass(p.proto)}">${p.proto}</span></td>
+      <td><span class="cat-tag">${p.cat}</span></td>
+      <td><span class="chevron ${isOpen?'open':''}">&#9658;</span></td>
+    </tr>${detail}`;
+  }).join('');
+}
+
+render();
+</script>
